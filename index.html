@@ -1,0 +1,1021 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>ตะลุยด่านบุรุษสรรพนามทั้ง 3 บุรุษ</title>
+    <!-- นำเข้าฟ้อนต์ Sarabun จาก Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Tone.js สำหรับเสียงเอฟเฟกต์ (ไม่มีเสียงพูด/อ่าน) -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+    <!-- FontAwesome สำหรับไอคอน -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <style>
+        /* ตั้งค่าฟ้อนต์หลักเป็น Sarabun และบังคับไม่ให้มี Scrollbar */
+        * {
+            font-family: 'Sarabun', sans-serif;
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+
+        html, body {
+            width: 100vw;
+            height: 100dvh;
+            margin: 0;
+            padding: 0;
+            overflow: hidden !important; /* ห้ามเลื่อนขึ้น-ลงเด็ดขาด */
+            background: linear-gradient(135deg, #e0f2fe 0%, #fef3c7 50%, #fce7f3 100%);
+        }
+
+        /* เอฟเฟกต์ปุ่มแบบเกม 3D นูนสวย */
+        .btn-game {
+            transition: all 0.15s cubic-bezier(0.4, 0, 0.2, 1);
+            box-shadow: 0 5px 0 rgba(0, 0, 0, 0.18);
+        }
+        .btn-game:active:not(:disabled) {
+            transform: translateY(4px);
+            box-shadow: 0 1px 0 rgba(0, 0, 0, 0.18);
+        }
+        .btn-game:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+        /* แอนิเมชันต่างๆ */
+        @keyframes float {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-6px); }
+        }
+        .animate-float {
+            animation: float 3s ease-in-out infinite;
+        }
+
+        @keyframes popIn {
+            0% { transform: scale(0.8); opacity: 0; }
+            70% { transform: scale(1.05); opacity: 1; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+        .animate-pop {
+            animation: popIn 0.35s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+        }
+
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            20%, 60% { transform: translateX(-8px); }
+            40%, 80% { transform: translateX(8px); }
+        }
+        .animate-shake {
+            animation: shake 0.4s ease-in-out;
+        }
+
+        /* การ์ดหลักแบบ Glassmorphism */
+        .glass-panel {
+            background: rgba(255, 255, 255, 0.92);
+            backdrop-filter: blur(12px);
+            border: 3px solid rgba(255, 255, 255, 0.8);
+            box-shadow: 0 15px 35px -5px rgba(15, 23, 42, 0.12);
+        }
+
+        /* สไตล์ป้ายคำศัพท์ในเกมหาคำ */
+        .word-chip {
+            transition: all 0.2s ease;
+        }
+        .word-chip:hover {
+            transform: scale(1.06);
+        }
+    </style>
+</head>
+<body class="flex flex-col justify-between items-center p-2 sm:p-4 text-slate-800">
+
+    <!-- ==================== แถบด้านบน (Header Bar) ==================== -->
+    <header class="w-full max-w-5xl h-[10dvh] min-h-[54px] max-h-[72px] glass-panel rounded-2xl px-3 sm:px-6 flex items-center justify-between shrink-0 z-10">
+        <!-- โลโก้และชื่อเกม -->
+        <div class="flex items-center gap-2 sm:gap-3">
+            <div class="w-9 h-9 sm:w-11 sm:h-11 rounded-xl bg-gradient-to-tr from-indigo-500 to-purple-500 text-white flex items-center justify-center text-lg sm:text-xl shadow-md">
+                <i class="fa-solid fa-comments"></i>
+            </div>
+            <div>
+                <h1 class="font-extrabold text-sm sm:text-lg md:text-xl text-indigo-950 leading-tight">ตะลุยด่านบุรุษสรรพนาม</h1>
+                <p id="header-subtitle" class="text-[11px] sm:text-xs text-slate-500 font-medium">เรียนรู้คำสรรพนามทั้ง 3 บุรุษ</p>
+            </div>
+        </div>
+
+        <!-- แสดงความคืบหน้าและคะแนน (ซ่อนในหน้าแรก) -->
+        <div id="hud-stats" class="hidden flex items-center gap-2 sm:gap-4">
+            <!-- ป้ายบอกด่าน -->
+            <div class="bg-indigo-50 border border-indigo-200 px-2.5 sm:px-3.5 py-1 rounded-xl flex items-center gap-1.5">
+                <span class="text-xs sm:text-sm font-bold text-indigo-700" id="stage-badge">ด่าน 1/5</span>
+            </div>
+            <!-- คะแนน -->
+            <div class="bg-amber-50 border border-amber-200 px-2.5 sm:px-3.5 py-1 rounded-xl flex items-center gap-1.5">
+                <i class="fa-solid fa-star text-amber-500 text-xs sm:text-sm"></i>
+                <span class="text-xs sm:text-sm font-extrabold text-amber-700" id="score-display">0</span>
+            </div>
+            <!-- พลังชีวิต -->
+            <div class="bg-rose-50 border border-rose-200 px-2.5 sm:px-3 py-1 rounded-xl flex items-center gap-1" id="hearts-display">
+                <i class="fa-solid fa-heart text-rose-500 text-xs sm:text-sm"></i>
+                <i class="fa-solid fa-heart text-rose-500 text-xs sm:text-sm"></i>
+                <i class="fa-solid fa-heart text-rose-500 text-xs sm:text-sm"></i>
+            </div>
+        </div>
+
+        <!-- ปุ่มควบคุม (เปิด/ปิดเสียงเอฟเฟกต์, หน้าหลัก, คู่มือ) -->
+        <div class="flex items-center gap-1.5 sm:gap-2">
+            <button onclick="toggleGuideModal(true)" title="ทบทวนความรู้ 3 บุรุษ" class="btn-game bg-sky-100 hover:bg-sky-200 text-sky-700 w-9 h-9 sm:w-10 sm:h-10 rounded-xl flex items-center justify-center text-sm sm:text-base font-bold">
+                <i class="fa-solid fa-book-open"></i>
+            </button>
+            <button onclick="toggleSound()" id="sound-btn" title="เปิด/ปิดเสียงเอฟเฟกต์" class="btn-game bg-emerald-100 hover:bg-emerald-200 text-emerald-700 w-9 h-9 sm:w-10 sm:h-10 rounded-xl flex items-center justify-center text-sm sm:text-base">
+                <i class="fa-solid fa-volume-high" id="sound-icon"></i>
+            </button>
+            <button onclick="goHome()" id="home-btn" title="กลับหน้าหลัก" class="hidden btn-game bg-slate-100 hover:bg-slate-200 text-slate-700 w-9 h-9 sm:w-10 sm:h-10 rounded-xl flex items-center justify-center text-sm sm:text-base">
+                <i class="fa-solid fa-house"></i>
+            </button>
+        </div>
+    </header>
+
+    <!-- ==================== พื้นที่เล่นเกมหลัก (Main Stage Area) ==================== -->
+    <main class="w-full max-w-5xl h-[80dvh] my-auto flex flex-col justify-center items-center relative">
+        
+        <!-- 1. หน้าจอหลัก (Start Screen & Stage Select) -->
+        <section id="screen-home" class="w-full h-full glass-panel rounded-3xl p-4 sm:p-6 flex flex-col justify-between items-center text-center animate-pop">
+            <div class="mt-1 sm:mt-2">
+                <span class="inline-block bg-indigo-100 text-indigo-700 text-xs sm:text-sm font-bold px-3 py-1 rounded-full mb-2">
+                    <i class="fa-solid fa-gamepad mr-1"></i> ภาษาไทยแสนสนุก • ป.4 - ป.6
+                </span>
+                <h2 class="text-2xl sm:text-3xl md:text-4xl font-extrabold text-slate-800 tracking-tight">
+                    ภารกิจพิชิต <span class="text-transparent bg-clip-text bg-gradient-to-r from-indigo-600 via-purple-600 to-pink-600">บุรุษสรรพนาม 3 บุรุษ</span>
+                </h2>
+                <p class="text-xs sm:text-sm md:text-base text-slate-600 mt-1 max-w-2xl mx-auto">
+                    ฝึกแยกแยะคำสรรพนามแทนผู้พูด (บุรุษที่ 1) ผู้ฟัง (บุรุษที่ 2) และผู้ที่ถูกกล่าวถึง (บุรุษที่ 3) ผ่านมินิเกม 5 รูปแบบสุดท้าทาย!
+                </p>
+            </div>
+
+            <!-- สรุปย่อ 3 บุรุษ แบบกระชับในหน้าเดียว -->
+            <div class="grid grid-cols-3 gap-2 sm:gap-4 w-full max-w-4xl my-1">
+                <div class="bg-blue-50/90 border-2 border-blue-200 rounded-2xl p-2 sm:p-3.5 flex flex-col items-center justify-center">
+                    <div class="w-8 h-8 sm:w-10 sm:h-10 rounded-full bg-blue-500 text-white font-extrabold flex items-center justify-center text-sm sm:text-lg mb-1 shadow">1</div>
+                    <h3 class="font-bold text-blue-900 text-xs sm:text-base">บุรุษที่ 1 (ผู้พูด)</h3>
+                    <p class="text-[11px] sm:text-xs text-blue-700 mt-0.5 line-clamp-2">ฉัน, ผม, ดิฉัน, เรา, ข้าพเจ้า, อาตมา</p>
+                </div>
+                <div class="bg-emerald-50/90 border-2 border-emerald-200 rounded-2xl p-2 sm:p-3.5 flex flex-col items-center justify-center">
+                    <div class="w-8 h-8 sm:w-10 sm:h-10 rounded-full bg-emerald-500 text-white font-extrabold flex items-center justify-center text-sm sm:text-lg mb-1 shadow">2</div>
+                    <h3 class="font-bold text-emerald-900 text-xs sm:text-base">บุรุษที่ 2 (ผู้ฟัง)</h3>
+                    <p class="text-[11px] sm:text-xs text-emerald-700 mt-0.5 line-clamp-2">เธอ, คุณ, ท่าน, นาย, เจ้า, โยม</p>
+                </div>
+                <div class="bg-amber-50/90 border-2 border-amber-200 rounded-2xl p-2 sm:p-3.5 flex flex-col items-center justify-center">
+                    <div class="w-8 h-8 sm:w-10 sm:h-10 rounded-full bg-amber-500 text-white font-extrabold flex items-center justify-center text-sm sm:text-lg mb-1 shadow">3</div>
+                    <h3 class="font-bold text-amber-900 text-xs sm:text-base">บุรุษที่ 3 (ผู้ถูกกล่าวถึง)</h3>
+                    <p class="text-[11px] sm:text-xs text-amber-700 mt-0.5 line-clamp-2">เขา, เธอ, มัน, ท่าน, พวกเขา, พระองค์</p>
+                </div>
+            </div>
+
+            <!-- แผนที่เลือกด่านทั้ง 5 ด่าน -->
+            <div class="w-full max-w-4xl">
+                <p class="text-xs sm:text-sm font-bold text-slate-500 mb-2">เลือกด่านที่ต้องการเล่น หรือเริ่มผจญภัยตั้งแต่ด่านที่ 1</p>
+                <div class="grid grid-cols-5 gap-1.5 sm:gap-3">
+                    <button onclick="startSpecificStage(0)" class="btn-game bg-white hover:bg-indigo-50 border-2 border-indigo-200 rounded-2xl p-2 sm:p-3 flex flex-col items-center justify-center group">
+                        <span class="text-lg sm:text-2xl mb-1 group-hover:scale-110 transition-transform">🗂️</span>
+                        <span class="text-[11px] sm:text-xs font-extrabold text-indigo-700">ด่าน 1</span>
+                        <span class="text-[10px] sm:text-xs text-slate-500 hidden sm:block">คัดแยกกล่อง</span>
+                    </button>
+                    <button onclick="startSpecificStage(1)" class="btn-game bg-white hover:bg-emerald-50 border-2 border-emerald-200 rounded-2xl p-2 sm:p-3 flex flex-col items-center justify-center group">
+                        <span class="text-lg sm:text-2xl mb-1 group-hover:scale-110 transition-transform">💬</span>
+                        <span class="text-[11px] sm:text-xs font-extrabold text-emerald-700">ด่าน 2</span>
+                        <span class="text-[10px] sm:text-xs text-slate-500 hidden sm:block">เติมคำสนทนา</span>
+                    </button>
+                    <button onclick="startSpecificStage(2)" class="btn-game bg-white hover:bg-amber-50 border-2 border-amber-200 rounded-2xl p-2 sm:p-3 flex flex-col items-center justify-center group">
+                        <span class="text-lg sm:text-2xl mb-1 group-hover:scale-110 transition-transform">🔍</span>
+                        <span class="text-[11px] sm:text-xs font-extrabold text-amber-700">ด่าน 3</span>
+                        <span class="text-[10px] sm:text-xs text-slate-500 hidden sm:block">นักสืบหาคำ</span>
+                    </button>
+                    <button onclick="startSpecificStage(3)" class="btn-game bg-white hover:bg-purple-50 border-2 border-purple-200 rounded-2xl p-2 sm:p-3 flex flex-col items-center justify-center group">
+                        <span class="text-lg sm:text-2xl mb-1 group-hover:scale-110 transition-transform">🧩</span>
+                        <span class="text-[11px] sm:text-xs font-extrabold text-purple-700">ด่าน 4</span>
+                        <span class="text-[10px] sm:text-xs text-slate-500 hidden sm:block">จับคู่ความหมาย</span>
+                    </button>
+                    <button onclick="startSpecificStage(4)" class="btn-game bg-white hover:bg-rose-50 border-2 border-rose-200 rounded-2xl p-2 sm:p-3 flex flex-col items-center justify-center group">
+                        <span class="text-lg sm:text-2xl mb-1 group-hover:scale-110 transition-transform">⚡</span>
+                        <span class="text-[11px] sm:text-xs font-extrabold text-rose-700">ด่าน 5</span>
+                        <span class="text-[10px] sm:text-xs text-slate-500 hidden sm:block">บอสจับเวลา</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- ปุ่มเริ่มเกมหลัก -->
+            <div class="mb-1 sm:mb-2">
+                <button onclick="startCampaign()" class="btn-game bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-500 hover:to-purple-500 text-white font-extrabold text-base sm:text-xl px-8 sm:px-12 py-3 sm:py-3.5 rounded-2xl flex items-center gap-3 shadow-lg">
+                    <i class="fa-solid fa-play"></i> เริ่มผจญภัยทุกด่าน (1-5)
+                </button>
+            </div>
+        </section>
+
+        <!-- 2. หน้าจอเล่นเกม (Active Game Container) -->
+        <section id="screen-game" class="hidden w-full h-full glass-panel rounded-3xl p-3 sm:p-6 flex flex-col justify-between relative overflow-hidden">
+            <!-- แถบหัวข้อของด่านปัจจุบัน + Progress Bar -->
+            <div class="w-full flex flex-col gap-1.5 shrink-0">
+                <div class="flex justify-between items-center">
+                    <div class="flex items-center gap-2">
+                        <span id="game-mode-icon" class="text-xl sm:text-2xl">🗂️</span>
+                        <div>
+                            <h2 id="game-title" class="font-extrabold text-base sm:text-xl text-slate-800 leading-none">ด่านที่ 1: คัดแยกกล่องสรรพนาม</h2>
+                            <p id="game-instruction" class="text-xs sm:text-sm text-slate-500 mt-0.5">เลือกประเภทบุรุษสรรพนามให้ตรงกับคำที่กำหนด</p>
+                        </div>
+                    </div>
+                    <!-- ตัวนับเวลา (เฉพาะด่าน 5) -->
+                    <div id="timer-box" class="hidden bg-rose-100 border-2 border-rose-300 text-rose-700 px-3 py-1 rounded-xl font-extrabold text-sm sm:text-base flex items-center gap-1.5">
+                        <i class="fa-solid fa-stopwatch animate-pulse"></i>
+                        <span id="timer-text">30</span> วินาที
+                    </div>
+                </div>
+                <!-- หลอดความคืบหน้าข้อคำถาม -->
+                <div class="w-full h-2.5 bg-slate-200 rounded-full overflow-hidden">
+                    <div id="progress-bar" class="h-full bg-gradient-to-r from-indigo-500 to-purple-500 transition-all duration-300" style="width: 20%"></div>
+                </div>
+            </div>
+
+            <!-- พื้นที่เนื้อหาเกมแบบ Dynamic (ปรับตามแต่ละด่าน) -->
+            <div id="game-board" class="w-full flex-1 my-2 flex flex-col justify-center items-center overflow-hidden">
+                <!-- เนื้อหาของแต่ละมินิเกมจะถูก Render ที่นี่ -->
+            </div>
+
+            <!-- แถบแสดงคำอธิบาย/Feedback ด้านล่าง -->
+            <div id="feedback-bar" class="w-full min-h-[44px] sm:min-h-[50px] rounded-2xl bg-slate-100/80 border border-slate-200 px-4 py-2 flex items-center justify-center text-center text-xs sm:text-sm md:text-base font-semibold text-slate-600 shrink-0 transition-colors">
+                เลือกคำตอบที่ถูกต้องเพื่อสะสมคะแนน!
+            </div>
+        </section>
+
+        <!-- 3. หน้าจอสรุปผลแต่ละด่าน / จบเกม (Stage Clear / Summary Screen) -->
+        <section id="screen-result" class="hidden w-full h-full glass-panel rounded-3xl p-5 sm:p-8 flex flex-col justify-center items-center text-center animate-pop">
+            <div id="result-emoji" class="text-5xl sm:text-7xl mb-3 animate-float">🏆</div>
+            <h2 id="result-title" class="text-2xl sm:text-4xl font-extrabold text-slate-800">ยอดเยี่ยมมาก! ผ่านด่านแล้ว</h2>
+            <p id="result-desc" class="text-sm sm:text-lg text-slate-600 mt-2 max-w-lg">คุณเข้าใจเรื่องบุรุษสรรพนามได้เป็นอย่างดี</p>
+            
+            <!-- กล่องแสดงคะแนนรวม -->
+            <div class="bg-amber-50 border-2 border-amber-200 rounded-2xl px-8 py-4 my-5 flex items-center gap-4 shadow-sm">
+                <div class="text-left">
+                    <p class="text-xs sm:text-sm font-bold text-amber-700">คะแนนสะสมทั้งหมด</p>
+                    <p id="result-score" class="text-3xl sm:text-4xl font-extrabold text-amber-600">100 คะแนน</p>
+                </div>
+                <div class="text-3xl sm:text-4xl text-amber-400">
+                    <i class="fa-solid fa-medal"></i>
+                </div>
+            </div>
+
+            <!-- ปุ่มไปต่อ -->
+            <div class="flex flex-wrap justify-center gap-3 sm:gap-4 mt-2">
+                <button onclick="goHome()" class="btn-game bg-slate-200 hover:bg-slate-300 text-slate-700 font-bold text-sm sm:text-base px-6 py-3 rounded-2xl flex items-center gap-2">
+                    <i class="fa-solid fa-house"></i> กลับหน้าหลัก
+                </button>
+                <button id="btn-next-stage" onclick="nextStage()" class="btn-game bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-400 hover:to-teal-500 text-white font-extrabold text-sm sm:text-base px-8 py-3 rounded-2xl flex items-center gap-2 shadow-md">
+                    ไปด่านถัดไป <i class="fa-solid fa-arrow-right"></i>
+                </button>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- ==================== แถบด้านล่าง (Footer Bar) ==================== -->
+    <footer class="w-full max-w-5xl h-[5dvh] min-h-[28px] max-h-[36px] flex items-center justify-between px-2 text-[11px] sm:text-xs text-slate-600 font-medium shrink-0">
+        <span>สื่อการเรียนรู้กลุ่มสาระการเรียนรู้ภาษาไทย • เรื่อง บุรุษสรรพนาม</span>
+        <span id="mode-indicator" class="font-bold text-indigo-700">โหมดผจญภัย 5 ด่าน</span>
+    </footer>
+
+    <!-- ==================== หน้าต่างคู่มือความรู้ (Modal Pop-up) ==================== -->
+    <div id="guide-modal" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-3 sm:p-4">
+        <div class="bg-white rounded-3xl max-w-2xl w-full p-5 sm:p-6 shadow-2xl border-4 border-indigo-100 animate-pop">
+            <div class="flex justify-between items-center border-b border-slate-100 pb-3 mb-4">
+                <h3 class="text-lg sm:text-2xl font-extrabold text-indigo-900 flex items-center gap-2">
+                    <i class="fa-solid fa-book-open text-indigo-500"></i> สรุปหลักการใช้บุรุษสรรพนาม
+                </h3>
+                <button onclick="toggleGuideModal(false)" class="w-8 h-8 rounded-full bg-slate-100 hover:bg-rose-100 text-slate-600 hover:text-rose-600 flex items-center justify-center font-bold">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+            
+            <div class="space-y-3 text-xs sm:text-sm">
+                <div class="p-3 rounded-2xl bg-blue-50 border border-blue-200">
+                    <p class="font-extrabold text-blue-900 text-sm sm:text-base">1. สรรพนามบุรุษที่ 1 (ใช้แทนผู้พูด)</p>
+                    <p class="text-blue-800 mt-1">ใช้เรียกแทนตัวผู้พูดหรือผู้เขียน เช่น <span class="font-bold underline">ฉัน, ผม, ดิฉัน, กระผม, ข้าพเจ้า, เรา, อาตมา, ข้าพระพุทธเจ้า</span></p>
+                </div>
+                <div class="p-3 rounded-2xl bg-emerald-50 border border-emerald-200">
+                    <p class="font-extrabold text-emerald-900 text-sm sm:text-base">2. สรรพนามบุรุษที่ 2 (ใช้แทนผู้ฟัง)</p>
+                    <p class="text-emerald-800 mt-1">ใช้เรียกแทนผู้ที่เรากำลังพูดด้วย เช่น <span class="font-bold underline">เธอ, คุณ, ท่าน, นาย, แก, เจ้า, ใต้เท้า, โยม, ฝ่าพระบาท</span></p>
+                </div>
+                <div class="p-3 rounded-2xl bg-amber-50 border border-amber-200">
+                    <p class="font-extrabold text-amber-900 text-sm sm:text-base">3. สรรพนามบุรุษที่ 3 (ใช้แทนผู้ที่ถูกกล่าวถึง)</p>
+                    <p class="text-amber-800 mt-1">ใช้เรียกแทนบุคคล สัตว์ หรือสิ่งของที่กล่าวถึง เช่น <span class="font-bold underline">เขา, เธอ, มัน, ท่าน, พวกเขา, พระองค์</span></p>
+                </div>
+                <p class="text-[11px] sm:text-xs text-slate-500 bg-slate-100 p-2.5 rounded-xl">
+                    💡 <b>ข้อควรระวัง:</b> คำว่า <b>"เธอ"</b> และ <b>"ท่าน"</b> เป็นได้ทั้งบุรุษที่ 2 (พูดด้วยโดยตรง) และบุรุษที่ 3 (กล่าวถึงผู้อื่น) ต้องดูบริบทของประโยค!
+                </p>
+            </div>
+
+            <div class="mt-4 text-center">
+                <button onclick="toggleGuideModal(false)" class="btn-game bg-indigo-600 text-white font-bold px-8 py-2.5 rounded-xl text-sm sm:text-base">
+                    เข้าใจแล้ว ลุยต่อเลย!
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== JavaScript Logic & Sound Effects ==================== -->
+    <script>
+        /* ---------------- 1. ระบบเสียงเอฟเฟกต์ (Tone.js - ไม่มีเสียงอ่านหรือเสียงพูด) ---------------- */
+        let soundEnabled = true;
+        let synth = null;
+
+        function initAudio() {
+            if (!synth && typeof Tone !== 'undefined') {
+                synth = new Tone.PolySynth(Tone.Synth).toDestination();
+                synth.volume.value = -8;
+            }
+        }
+
+        function playSFX(type) {
+            if (!soundEnabled) return;
+            try {
+                initAudio();
+                if (Tone.context.state !== 'running') {
+                    Tone.start();
+                }
+                const now = Tone.now();
+                if (type === 'click') {
+                    synth.triggerAttackRelease("C5", "32n", now);
+                } else if (type === 'correct') {
+                    synth.triggerAttackRelease("E5", "16n", now);
+                    synth.triggerAttackRelease("G5", "16n", now + 0.08);
+                    synth.triggerAttackRelease("C6", "8n", now + 0.16);
+                } else if (type === 'wrong') {
+                    synth.triggerAttackRelease("Eb3", "8n", now);
+                    synth.triggerAttackRelease("D3", "4n", now + 0.12);
+                } else if (type === 'win') {
+                    synth.triggerAttackRelease(["C5", "E5", "G5"], "8n", now);
+                    synth.triggerAttackRelease(["D5", "F5", "A5"], "8n", now + 0.15);
+                    synth.triggerAttackRelease(["E5", "G5", "C6"], "4n", now + 0.3);
+                }
+            } catch (e) {
+                // ป้องกัน error กรณีเบราว์เซอร์บล็อกเสียงก่อนคลิก
+            }
+        }
+
+        function toggleSound() {
+            soundEnabled = !soundEnabled;
+            const icon = document.getElementById('sound-icon');
+            const btn = document.getElementById('sound-btn');
+            if (soundEnabled) {
+                icon.className = 'fa-solid fa-volume-high';
+                btn.classList.replace('bg-slate-200', 'bg-emerald-100');
+                btn.classList.replace('text-slate-500', 'text-emerald-700');
+                playSFX('click');
+            } else {
+                icon.className = 'fa-solid fa-volume-xmark';
+                btn.classList.replace('bg-emerald-100', 'bg-slate-200');
+                btn.classList.replace('text-emerald-700', 'text-slate-500');
+            }
+        }
+
+        /* ---------------- 2. คลังข้อมูลข้อสอบและเกมทั้ง 5 ด่าน ---------------- */
+        const stagesData = [
+            // ด่านที่ 1: เกมคัดแยกกล่องสรรพนาม (Sorting / Classification)
+            {
+                id: 1,
+                type: 'sort',
+                icon: '🗂️',
+                title: 'ด่านที่ 1: คัดแยกกล่องบุรุษสรรพนาม',
+                instruction: 'คำสรรพนามที่กำหนดให้ จัดอยู่ในบุรุษสรรพนามชนิดใด?',
+                questions: [
+                    { word: 'ข้าพเจ้า', context: 'คำสุภาพใช้ในการเขียนหรือกล่าวสุนทรพจน์', answer: 1, explain: '"ข้าพเจ้า" ใช้แทนตัวผู้พูด จึงเป็นสรรพนามบุรุษที่ 1' },
+                    { word: 'ใต้เท้า', context: 'คำสุภาพใช้เรียกผู้ใหญ่หรือเจ้านายที่สนทนาด้วย', answer: 2, explain: '"ใต้เท้า" ใช้เรียกผู้ฟัง จึงเป็นสรรพนามบุรุษที่ 2' },
+                    { word: 'พวกเขา', context: 'ใช้กล่าวถึงกลุ่มคนอื่นที่ไม่ได้อยู่ในวงสนทนา', answer: 3, explain: '"พวกเขา" ใช้แทนผู้ที่ถูกกล่าวถึง จึงเป็นสรรพนามบุรุษที่ 3' },
+                    { word: 'อาตมา', context: 'พระสงฆ์ใช้เรียกแทนตนเองเวลาพูดกับฆราวาส', answer: 1, explain: '"อาตมา" พระสงฆ์ใช้แทนตัวผู้พูด เป็นสรรพนามบุรุษที่ 1' },
+                    { word: 'มัน', context: 'ใช้เรียกแทนสัตว์ สิ่งของ หรือผู้ที่ถูกกล่าวถึง', answer: 3, explain: '"มัน" ใช้แทนสิ่งที่ถูกกล่าวถึง เป็นสรรพนามบุรุษที่ 3' },
+                    { word: 'โยม', context: 'พระสงฆ์ใช้เรียกบุคคลทั่วไปที่กำลังสนทนาด้วย', answer: 2, explain: '"โยม" พระสงฆ์ใช้เรียกผู้ฟัง เป็นสรรพนามบุรุษที่ 2' }
+                ]
+            },
+            // ด่านที่ 2: แบบฝึกหัดเติมคำในบทสนทนา (Dialogue Context Fill-in)
+            {
+                id: 2,
+                type: 'dialogue',
+                icon: '💬',
+                title: 'ด่านที่ 2: เติมคำในบทสนทนาให้เหมาะสม',
+                instruction: 'เลือกคำสรรพนามเติมลงในช่องว่างให้ถูกต้องตามฐานะและกาลเทศะ',
+                questions: [
+                    {
+                        speaker: 'นักเรียนพูดกับคุณครู',
+                        sentence: '“สวัสดีครับคุณครู วันนี้ ........ นำการบ้านมาส่งครับ”',
+                        options: [
+                            { text: 'ผม (บุรุษที่ 1)', correct: true },
+                            { text: 'คุณ (บุรุษที่ 2)', correct: false },
+                            { text: 'เขา (บุรุษที่ 3)', correct: false }
+                        ],
+                        explain: 'นักเรียนชายพูดแทนตนเองกับคุณครู ควรใช้คำว่า "ผม" (บุรุษที่ 1)'
+                    },
+                    {
+                        speaker: 'เณรน้อยสนทนากับคุณยาย',
+                        sentence: '“เจริญพร ........ ยาย วันนี้อากาศแจ่มใสดีนะ”',
+                        options: [
+                            { text: 'อาตมา (บุรุษที่ 1)', correct: false },
+                            { text: 'คุณโยม (บุรุษที่ 2)', correct: true },
+                            { text: 'ท่าน (บุรุษที่ 3)', correct: false }
+                        ],
+                        explain: 'สามเณรเรียกผู้ฟังที่เป็นฆราวาส ใช้คำว่า "คุณโยม" (บุรุษที่ 2)'
+                    },
+                    {
+                        speaker: 'แก้วตากล่าวถึงพี่ชายที่ไปเรียนต่อ',
+                        sentence: '“พี่ชายของฉันไปเรียนต่อที่เชียงใหม่ ........ โทรมาหาฉันทุกวันเลย”',
+                        options: [
+                            { text: 'ฉัน (บุรุษที่ 1)', correct: false },
+                            { text: 'เธอ (บุรุษที่ 2)', correct: false },
+                            { text: 'เขา (บุรุษที่ 3)', correct: true }
+                        ],
+                        explain: 'กล่าวถึงพี่ชายซึ่งเป็นบุคคลที่ 3 ใช้คำว่า "เขา" (บุรุษที่ 3)'
+                    },
+                    {
+                        speaker: 'พิธีกรกล่าวต้อนรับแขกผู้มีเกียรติบนเวที',
+                        sentence: '“ในนามตัวแทนคณะผู้จัดงาน ........ ขอต้อนรับทุกท่านเข้าสู่งานครับ”',
+                        options: [
+                            { text: 'กระผม (บุรุษที่ 1)', correct: true },
+                            { text: 'ท่าน (บุรุษที่ 2)', correct: false },
+                            { text: 'พวกเขา (บุรุษที่ 3)', correct: false }
+                        ],
+                        explain: 'พิธีกรชายใช้คำสุภาพแทนตนเองในงานพิธีการว่า "กระผม" (บุรุษที่ 1)'
+                    },
+                    {
+                        speaker: 'เพื่อนสนิทคุยกันเรื่องแมวที่เลี้ยงไว้',
+                        sentence: '“ดูเจ้าเหมียวตัวนั้นสิ ........ กำลังนอนหลับปุ๋ยอยู่บนโซฟา”',
+                        options: [
+                            { text: 'เรา (บุรุษที่ 1)', correct: false },
+                            { text: 'นาย (บุรุษที่ 2)', correct: false },
+                            { text: 'มัน (บุรุษที่ 3)', correct: true }
+                        ],
+                        explain: 'ใช้สรรพนามบุรุษที่ 3 แทนสัตว์ (เจ้าเหมียว) คือคำว่า "มัน"'
+                    }
+                ]
+            },
+            // ด่านที่ 3: นักสืบหาคำสรรพนามในประโยค (Word Spotter / Click the Word)
+            {
+                id: 3,
+                type: 'spotter',
+                icon: '🔍',
+                title: 'ด่านที่ 3: นักสืบจับผิดคำสรรพนาม',
+                instruction: 'คลิกเลือกคำในประโยคที่ตรงกับโจทย์ที่กำหนดให้ถูกต้อง',
+                questions: [
+                    {
+                        targetDesc: 'หาคำสรรพนาม <span class="text-blue-600 underline">บุรุษที่ 1 (ผู้พูด)</span>',
+                        words: ['เมื่อวานนี้', 'ดิฉัน', 'ไป', 'เยี่ยม', 'คุณย่า', 'ที่', 'ต่างจังหวัด'],
+                        correctIndex: 1,
+                        explain: '"ดิฉัน" เป็นสรรพนามบุรุษที่ 1 ใช้แทนผู้พูดที่เป็นผู้หญิง'
+                    },
+                    {
+                        targetDesc: 'หาคำสรรพนาม <span class="text-emerald-600 underline">บุรุษที่ 2 (ผู้ฟัง)</span>',
+                        words: ['พรุ่งนี้', 'พวกเรา', 'จะ', 'ไป', 'รอ', 'เธอ', 'ที่', 'ห้องสมุด'],
+                        correctIndex: 5,
+                        explain: '"เธอ" ในประโยคนี้ใช้เรียกผู้ฟังโดยตรง จึงเป็นบุรุษที่ 2'
+                    },
+                    {
+                        targetDesc: 'หาคำสรรพนาม <span class="text-amber-600 underline">บุรุษที่ 3 (ผู้ถูกกล่าวถึง)</span>',
+                        words: ['คุณพ่อ', 'ซื้อ', 'หนังสือ', 'ให้', 'น้อง', 'แต่', 'เขา', 'ยัง', 'ไม่', 'ได้', 'อ่าน'],
+                        correctIndex: 6,
+                        explain: '"เขา" ใช้กล่าวถึง "น้อง" ซึ่งเป็นบุคคลที่ 3'
+                    },
+                    {
+                        targetDesc: 'หาคำสรรพนาม <span class="text-amber-600 underline">บุรุษที่ 3 (ผู้ถูกกล่าวถึง)</span>',
+                        words: ['พระบาทสมเด็จพระเจ้าอยู่หัว', 'ทรง', 'ห่วงใย', 'ประชาชน', 'พระองค์', 'เสด็จฯ', 'เยี่ยม', 'ราษฎร'],
+                        correctIndex: 4,
+                        explain: '"พระองค์" เป็นคำราชาศัพท์สรรพนามบุรุษที่ 3 ใช้กล่าวถึงพระมหากษัตริย์'
+                    },
+                    {
+                        targetDesc: 'หาคำสรรพนาม <span class="text-emerald-600 underline">บุรุษที่ 2 (ผู้ฟัง)</span>',
+                        words: ['ขอ', 'เชิญ', 'ท่าน', 'ขึ้น', 'กล่าว', 'เปิด', 'งาน', 'บน', 'เวที', 'ครับ'],
+                        correctIndex: 2,
+                        explain: '"ท่าน" ใช้เรียกผู้ฟังด้วยความเคารพ จึงเป็นสรรพนามบุรุษที่ 2'
+                    }
+                ]
+            },
+            // ด่านที่ 4: เกมจับคู่ความสัมพันธ์ (Matching Pairs Game)
+            {
+                id: 4,
+                type: 'match',
+                icon: '🧩',
+                title: 'ด่านที่ 4: จับคู่คำสรรพนามกับความหมาย',
+                instruction: 'กดเลือกป้ายฝั่งซ้าย แล้วจับคู่กับความหมายฝั่งขวาให้ถูกต้องครบทั้ง 4 คู่',
+                pairs: [
+                    { id: 'p1', left: 'ข้าพระพุทธเจ้า', right: 'บุรุษที่ 1 (ใช้กับพระมหากษัตริย์)' },
+                    { id: 'p2', left: 'ฝ่าพระบาท', right: 'บุรุษที่ 2 (ใช้เรียกเจ้านายชั้นสูง)' },
+                    { id: 'p3', left: 'พระองค์', right: 'บุรุษที่ 3 (กล่าวถึงเจ้านายชั้นสูง)' },
+                    { id: 'p4', left: 'อาตมา', right: 'บุรุษที่ 1 (พระสงฆ์ใช้แทนตนเอง)' }
+                ]
+            },
+            // ด่านที่ 5: ด่านบอสสายฟ้าแลบ (Speed Quiz Challenge)
+            {
+                id: 5,
+                type: 'blitz',
+                icon: '⚡',
+                title: 'ด่านที่ 5: บอสทดสอบความไว 30 วินาที!',
+                instruction: 'ตอบคำถามวิเคราะห์บริบทให้เร็วและแม่นยำที่สุดก่อนหมดเวลา!',
+                timeLimit: 35,
+                questions: [
+                    {
+                        q: 'ประโยค "เธออย่าลืมทำการบ้านนะ" คำว่า "เธอ" เป็นบุรุษใด?',
+                        options: ['บุรุษที่ 1', 'บุรุษที่ 2', 'บุรุษที่ 3'],
+                        answer: 1,
+                        explain: 'พูดกับผู้ฟังโดยตรง "เธอ" จึงเป็นบุรุษที่ 2'
+                    },
+                    {
+                        q: 'ประโยค "ฉันเห็นเธอเดินเข้าห้องสมุดไปแล้ว" คำว่า "เธอ" เป็นบุรุษใด?',
+                        options: ['บุรุษที่ 1', 'บุรุษที่ 2', 'บุรุษที่ 3'],
+                        answer: 2,
+                        explain: 'กล่าวถึงบุคคลอื่นที่ไม่อยู่ตรงนี้ "เธอ" จึงเป็นบุรุษที่ 3'
+                    },
+                    {
+                        q: 'ข้อใดเป็นคำสรรพนามบุรุษที่ 1 ทั้งหมด?',
+                        options: ['ฉัน, เรา, กระผม', 'คุณ, ท่าน, นาย', 'เขา, มัน, พวกเขา'],
+                        answer: 0,
+                        explain: 'ฉัน, เรา, กระผม ล้วนใช้แทนตัวผู้พูด (บุรุษที่ 1)'
+                    },
+                    {
+                        q: 'ประโยค "ผอ. ใจดีมาก ท่านมักจะทักทายนักเรียนเสมอ" คำว่า "ท่าน" เป็นบุรุษใด?',
+                        options: ['บุรุษที่ 1', 'บุรุษที่ 2', 'บุรุษที่ 3'],
+                        answer: 2,
+                        explain: 'กล่าวถึง ผอ. เป็นบุคคลที่ 3 คำว่า "ท่าน" จึงเป็นบุรุษที่ 3'
+                    },
+                    {
+                        q: 'คำว่า "เรา" ในประโยค "เราคนไทยต้องรักสามัคคีกัน" เป็นบุรุษใด?',
+                        options: ['บุรุษที่ 1', 'บุรุษที่ 2', 'บุรุษที่ 3'],
+                        answer: 0,
+                        explain: '"เรา" เป็นสรรพนามบุรุษที่ 1 (รวมผู้พูดอยู่ด้วย)'
+                    }
+                ]
+            }
+        ];
+
+        /* ---------------- 3. ตัวแปรสถานะของเกม (Game State) ---------------- */
+        let currentStageIdx = 0;
+        let currentQuestionIdx = 0;
+        let score = 0;
+        let hearts = 3;
+        let isCampaignMode = true;
+        let isAnswering = false;
+        let timerInterval = null;
+        let timeLeft = 30;
+
+        // ตัวแปรสำหรับด่านจับคู่ (ด่าน 4)
+        let selectedLeft = null;
+        let matchedCount = 0;
+
+        /* ---------------- 4. ฟังก์ชันจัดการหน้าจอและเริ่มเกม ---------------- */
+        function showScreen(screenId) {
+            ['screen-home', 'screen-game', 'screen-result'].forEach(id => {
+                document.getElementById(id).classList.add('hidden');
+            });
+            document.getElementById(screenId).classList.remove('hidden');
+
+            const hud = document.getElementById('hud-stats');
+            const homeBtn = document.getElementById('home-btn');
+            if (screenId === 'screen-home') {
+                hud.classList.add('hidden');
+                homeBtn.classList.add('hidden');
+            } else {
+                hud.classList.remove('hidden');
+                homeBtn.classList.remove('hidden');
+            }
+        }
+
+        function updateHUD() {
+            document.getElementById('stage-badge').textContent = `ด่าน ${currentStageIdx + 1}/${stagesData.length}`;
+            document.getElementById('score-display').textContent = score;
+            
+            const heartsContainer = document.getElementById('hearts-display');
+            heartsContainer.innerHTML = '';
+            for (let i = 0; i < 3; i++) {
+                if (i < hearts) {
+                    heartsContainer.innerHTML += '<i class="fa-solid fa-heart text-rose-500 text-xs sm:text-sm"></i>';
+                } else {
+                    heartsContainer.innerHTML += '<i class="fa-regular fa-heart text-rose-300 text-xs sm:text-sm"></i>';
+                }
+            }
+        }
+
+        function goHome() {
+            playSFX('click');
+            clearInterval(timerInterval);
+            showScreen('screen-home');
+        }
+
+        function toggleGuideModal(show) {
+            playSFX('click');
+            const modal = document.getElementById('guide-modal');
+            if (show) modal.classList.remove('hidden');
+            else modal.classList.add('hidden');
+        }
+
+        function startCampaign() {
+            playSFX('click');
+            isCampaignMode = true;
+            score = 0;
+            hearts = 3;
+            currentStageIdx = 0;
+            document.getElementById('mode-indicator').textContent = 'โหมดผจญภัย 5 ด่าน';
+            loadStage(0);
+        }
+
+        function startSpecificStage(idx) {
+            playSFX('click');
+            isCampaignMode = false;
+            score = 0;
+            hearts = 3;
+            currentStageIdx = idx;
+            document.getElementById('mode-indicator').textContent = `โหมดฝึกซ้อมด่านที่ ${idx + 1}`;
+            loadStage(idx);
+        }
+
+        function loadStage(idx) {
+            clearInterval(timerInterval);
+            currentStageIdx = idx;
+            currentQuestionIdx = 0;
+            isAnswering = false;
+            const stage = stagesData[idx];
+
+            showScreen('screen-game');
+            updateHUD();
+
+            document.getElementById('game-mode-icon').textContent = stage.icon;
+            document.getElementById('game-title').textContent = stage.title;
+            document.getElementById('game-instruction').textContent = stage.instruction;
+            setFeedback('เลือกคำตอบที่ถูกต้องเพื่อสะสมคะแนน!', 'neutral');
+
+            const timerBox = document.getElementById('timer-box');
+            if (stage.type === 'blitz') {
+                timerBox.classList.remove('hidden');
+                timeLeft = stage.timeLimit;
+                document.getElementById('timer-text').textContent = timeLeft;
+                startBlitzTimer();
+            } else {
+                timerBox.classList.add('hidden');
+            }
+
+            renderCurrentStep();
+        }
+
+        function startBlitzTimer() {
+            clearInterval(timerInterval);
+            timerInterval = setInterval(() => {
+                timeLeft--;
+                document.getElementById('timer-text').textContent = timeLeft;
+                if (timeLeft <= 0) {
+                    clearInterval(timerInterval);
+                    finishStage(true);
+                }
+            }, 1000);
+        }
+
+        function setFeedback(htmlText, status) {
+            const bar = document.getElementById('feedback-bar');
+            bar.innerHTML = htmlText;
+            bar.className = 'w-full min-h-[44px] sm:min-h-[50px] rounded-2xl px-4 py-2 flex items-center justify-center text-center text-xs sm:text-sm md:text-base font-bold shrink-0 transition-all ';
+            if (status === 'correct') {
+                bar.className += 'bg-emerald-100 border-2 border-emerald-400 text-emerald-800';
+            } else if (status === 'wrong') {
+                bar.className += 'bg-rose-100 border-2 border-rose-400 text-rose-800';
+            } else {
+                bar.className += 'bg-slate-100/90 border border-slate-200 text-slate-600';
+            }
+        }
+
+        /* ---------------- 5. Render เกมแต่ละรูปแบบ ---------------- */
+        function renderCurrentStep() {
+            const stage = stagesData[currentStageIdx];
+            const board = document.getElementById('game-board');
+            const progressBar = document.getElementById('progress-bar');
+
+            // อัปเดต Progress Bar
+            if (stage.type === 'match') {
+                progressBar.style.width = `${(matchedCount / stage.pairs.length) * 100}%`;
+            } else {
+                const totalQ = stage.questions.length;
+                progressBar.style.width = `${((currentQuestionIdx) / totalQ) * 100}%`;
+            }
+
+            board.innerHTML = '';
+
+            // --- รูปแบบที่ 1: คัดแยกกล่องสรรพนาม ---
+            if (stage.type === 'sort') {
+                const q = stage.questions[currentQuestionIdx];
+                board.innerHTML = `
+                    <div class="w-full max-w-2xl flex flex-col items-center gap-4 sm:gap-6 animate-pop">
+                        <div class="bg-gradient-to-b from-indigo-50 to-white border-4 border-indigo-200 rounded-3xl px-8 py-5 sm:py-7 shadow-md text-center w-full max-w-md">
+                            <span class="text-xs font-bold text-indigo-400 uppercase tracking-wider">คำสรรพนามข้อที่ ${currentQuestionIdx + 1}/${stage.questions.length}</span>
+                            <div class="text-3xl sm:text-5xl font-extrabold text-indigo-950 my-2">“${q.word}”</div>
+                            <p class="text-xs sm:text-sm text-slate-500 bg-slate-100 px-3 py-1 rounded-full inline-block">${q.context}</p>
+                        </div>
+
+                        <div class="grid grid-cols-3 gap-2.5 sm:gap-4 w-full">
+                            <button onclick="checkSortAnswer(1)" class="btn-game bg-blue-500 hover:bg-blue-600 text-white rounded-2xl p-3 sm:p-5 flex flex-col items-center justify-center gap-1">
+                                <span class="text-xl sm:text-3xl font-extrabold">บุรุษที่ 1</span>
+                                <span class="text-xs sm:text-sm bg-blue-700/50 px-2.5 py-0.5 rounded-full">แทนผู้พูด</span>
+                            </button>
+                            <button onclick="checkSortAnswer(2)" class="btn-game bg-emerald-500 hover:bg-emerald-600 text-white rounded-2xl p-3 sm:p-5 flex flex-col items-center justify-center gap-1">
+                                <span class="text-xl sm:text-3xl font-extrabold">บุรุษที่ 2</span>
+                                <span class="text-xs sm:text-sm bg-emerald-700/50 px-2.5 py-0.5 rounded-full">แทนผู้ฟัง</span>
+                            </button>
+                            <button onclick="checkSortAnswer(3)" class="btn-game bg-amber-500 hover:bg-amber-600 text-white rounded-2xl p-3 sm:p-5 flex flex-col items-center justify-center gap-1">
+                                <span class="text-xl sm:text-3xl font-extrabold">บุรุษที่ 3</span>
+                                <span class="text-xs sm:text-sm bg-amber-700/50 px-2.5 py-0.5 rounded-full">ผู้ถูกกล่าวถึง</span>
+                            </button>
+                        </div>
+                    </div>
+                `;
+            }
+
+            // --- รูปแบบที่ 2: เติมคำในบทสนทนา ---
+            else if (stage.type === 'dialogue') {
+                const q = stage.questions[currentQuestionIdx];
+                let optionsHTML = q.options.map((opt, i) => `
+                    <button onclick="checkDialogueAnswer(${i})" class="btn-game bg-white hover:bg-emerald-50 border-2 border-emerald-300 text-slate-800 font-bold text-sm sm:text-lg py-3 sm:py-4 px-4 rounded-2xl shadow-sm">
+                        ${opt.text}
+                    </button>
+                `).join('');
+
+                board.innerHTML = `
+                    <div class="w-full max-w-3xl flex flex-col items-center gap-4 sm:gap-6 animate-pop">
+                        <div class="w-full bg-emerald-50/80 border-2 border-emerald-200 rounded-3xl p-4 sm:p-6 text-center relative">
+                            <span class="inline-flex items-center gap-1.5 bg-emerald-600 text-white text-xs sm:text-sm font-bold px-3.5 py-1 rounded-full mb-3">
+                                <i class="fa-solid fa-user-tag"></i> สถานการณ์: ${q.speaker}
+                            </span>
+                            <p class="text-lg sm:text-2xl md:text-3xl font-extrabold text-slate-800 leading-relaxed">
+                                ${q.sentence.replace('........', '<span class="inline-block border-b-4 border-dashed border-emerald-500 text-emerald-600 px-4">........</span>')}
+                            </p>
+                        </div>
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 sm:gap-4 w-full">
+                            ${optionsHTML}
+                        </div>
+                    </div>
+                `;
+            }
+
+            // --- รูปแบบที่ 3: นักสืบหาคำในประโยค ---
+            else if (stage.type === 'spotter') {
+                const q = stage.questions[currentQuestionIdx];
+                let wordsHTML = q.words.map((w, idx) => `
+                    <button onclick="checkSpotterAnswer(${idx}, this)" class="word-chip btn-game bg-white hover:bg-amber-50 border-2 border-slate-200 hover:border-amber-400 text-slate-800 font-extrabold text-base sm:text-xl md:text-2xl px-3.5 sm:px-5 py-2 sm:py-3 rounded-2xl shadow-sm">
+                        ${w}
+                    </button>
+                `).join('');
+
+                board.innerHTML = `
+                    <div class="w-full max-w-3xl flex flex-col items-center gap-5 sm:gap-7 animate-pop">
+                        <div class="bg-amber-100/80 border-2 border-amber-300 px-5 py-2.5 rounded-2xl text-center">
+                            <p class="text-sm sm:text-lg md:text-xl font-extrabold text-slate-800">
+                                ภารกิจ: ${q.targetDesc}
+                            </p>
+                        </div>
+                        <div class="flex flex-wrap justify-center items-center gap-2 sm:gap-3 bg-slate-50/90 border-2 border-dashed border-slate-300 p-4 sm:p-6 rounded-3xl w-full">
+                            ${wordsHTML}
+                        </div>
+                    </div>
+                `;
+            }
+
+            // --- รูปแบบที่ 4: จับคู่ความหมาย ---
+            else if (stage.type === 'match') {
+                matchedCount = 0;
+                selectedLeft = null;
+                const pairs = stage.pairs;
+                // สลับลำดับฝั่งขวา
+                const rightItems = [...pairs].sort(() => Math.random() - 0.5);
+
+                let leftHTML = pairs.map(p => `
+                    <button id="left-${p.id}" onclick="selectMatchLeft('${p.id}')" class="btn-game w-full bg-white border-2 border-purple-200 hover:border-purple-400 text-purple-950 font-extrabold text-sm sm:text-lg py-2.5 sm:py-3.5 px-3 rounded-2xl text-center">
+                        ${p.left}
+                    </button>
+                `).join('');
+
+                let rightHTML = rightItems.map(p => `
+                    <button id="right-${p.id}" onclick="selectMatchRight('${p.id}')" class="btn-game w-full bg-white border-2 border-indigo-200 hover:border-indigo-400 text-slate-700 font-bold text-xs sm:text-base py-2.5 sm:py-3.5 px-3 rounded-2xl text-center">
+                        ${p.right}
+                    </button>
+                `).join('');
+
+                board.innerHTML = `
+                    <div class="w-full max-w-3xl grid grid-cols-2 gap-3 sm:gap-8 items-center animate-pop">
+                        <div class="flex flex-col gap-2 sm:gap-3">
+                            <p class="text-center text-xs sm:text-sm font-bold text-purple-700">คำสรรพนาม</p>
+                            ${leftHTML}
+                        </div>
+                        <div class="flex flex-col gap-2 sm:gap-3">
+                            <p class="text-center text-xs sm:text-sm font-bold text-indigo-700">ชนิดและการใช้งาน</p>
+                            ${rightHTML}
+                        </div>
+                    </div>
+                `;
+            }
+
+            // --- รูปแบบที่ 5: บอสทดสอบความไว ---
+            else if (stage.type === 'blitz') {
+                const q = stage.questions[currentQuestionIdx];
+                let optsHTML = q.options.map((opt, idx) => `
+                    <button onclick="checkBlitzAnswer(${idx})" class="btn-game bg-white hover:bg-rose-50 border-2 border-rose-300 text-slate-800 font-extrabold text-sm sm:text-lg py-3 sm:py-4 px-4 rounded-2xl">
+                        ${opt}
+                    </button>
+                `).join('');
+
+                board.innerHTML = `
+                    <div class="w-full max-w-3xl flex flex-col items-center gap-4 sm:gap-6 animate-pop">
+                        <div class="w-full bg-gradient-to-r from-rose-50 to-orange-50 border-2 border-rose-200 rounded-3xl p-4 sm:p-6 text-center shadow-sm">
+                            <span class="text-xs font-bold text-rose-500">คำถามบอสข้อที่ ${currentQuestionIdx + 1}/${stage.questions.length}</span>
+                            <h3 class="text-base sm:text-xl md:text-2xl font-extrabold text-slate-800 mt-1">${q.q}</h3>
+                        </div>
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 sm:gap-4 w-full">
+                            ${optsHTML}
+                        </div>
+                    </div>
+                `;
+            }
+        }
+
+        /* ---------------- 6. ฟังก์ชันตรวจคำตอบแต่ละด่าน ---------------- */
+        function handleAnswerResult(isCorrect, explanation) {
+            if (isAnswering) return;
+            isAnswering = true;
+
+            if (isCorrect) {
+                playSFX('correct');
+                score += 20;
+                setFeedback(`<i class="fa-solid fa-circle-check mr-1.5"></i> ถูกต้อง! ${explanation}`, 'correct');
+            } else {
+                playSFX('wrong');
+                hearts = Math.max(0, hearts - 1);
+                document.getElementById('game-board').classList.add('animate-shake');
+                setTimeout(() => document.getElementById('game-board').classList.remove('animate-shake'), 400);
+                setFeedback(`<i class="fa-solid fa-circle-xmark mr-1.5"></i> ยังไม่ถูก! ${explanation}`, 'wrong');
+            }
+
+            updateHUD();
+
+            setTimeout(() => {
+                if (hearts <= 0) {
+                    clearInterval(timerInterval);
+                    finishStage(false);
+                    return;
+                }
+
+                const stage = stagesData[currentStageIdx];
+                currentQuestionIdx++;
+                isAnswering = false;
+
+                if (currentQuestionIdx < stage.questions.length) {
+                    renderCurrentStep();
+                } else {
+                    clearInterval(timerInterval);
+                    document.getElementById('progress-bar').style.width = '100%';
+                    finishStage(true);
+                }
+            }, 1350);
+        }
+
+        // ตรวจด่าน 1
+        function checkSortAnswer(chosenPerson) {
+            const q = stagesData[currentStageIdx].questions[currentQuestionIdx];
+            handleAnswerResult(chosenPerson === q.answer, q.explain);
+        }
+
+        // ตรวจด่าน 2
+        function checkDialogueAnswer(optIdx) {
+            const q = stagesData[currentStageIdx].questions[currentQuestionIdx];
+            handleAnswerResult(q.options[optIdx].correct, q.explain);
+        }
+
+        // ตรวจด่าน 3
+        function checkSpotterAnswer(wordIdx, btnElement) {
+            if (isAnswering) return;
+            const q = stagesData[currentStageIdx].questions[currentQuestionIdx];
+            const isCorrect = wordIdx === q.correctIndex;
+            if (isCorrect) {
+                btnElement.classList.remove('bg-white', 'border-slate-200');
+                btnElement.classList.add('bg-emerald-500', 'text-white', 'border-emerald-600');
+            } else {
+                btnElement.classList.remove('bg-white', 'border-slate-200');
+                btnElement.classList.add('bg-rose-500', 'text-white', 'border-rose-600');
+            }
+            handleAnswerResult(isCorrect, q.explain);
+        }
+
+        // ตรวจด่าน 4 (จับคู่)
+        function selectMatchLeft(id) {
+            playSFX('click');
+            // ล้างการเลือกเก่า
+            stagesData[3].pairs.forEach(p => {
+                const el = document.getElementById(`left-${p.id}`);
+                if (el && !el.disabled) {
+                    el.classList.remove('bg-purple-600', 'text-white', 'border-purple-700');
+                    el.classList.add('bg-white', 'text-purple-950');
+                }
+            });
+            selectedLeft = id;
+            const activeEl = document.getElementById(`left-${id}`);
+            activeEl.classList.remove('bg-white', 'text-purple-950');
+            activeEl.classList.add('bg-purple-600', 'text-white', 'border-purple-700');
+        }
+
+        function selectMatchRight(rightId) {
+            if (!selectedLeft) {
+                setFeedback('กรุณากดเลือกคำสรรพนามฝั่งซ้ายก่อนครับ!', 'neutral');
+                return;
+            }
+            const leftEl = document.getElementById(`left-${selectedLeft}`);
+            const rightEl = document.getElementById(`right-${rightId}`);
+
+            if (selectedLeft === rightId) {
+                playSFX('correct');
+                score += 25;
+                matchedCount++;
+                updateHUD();
+
+                leftEl.disabled = true;
+                rightEl.disabled = true;
+                leftEl.className = 'w-full bg-emerald-500 text-white font-extrabold text-sm sm:text-lg py-2.5 sm:py-3.5 px-3 rounded-2xl text-center opacity-80';
+                rightEl.className = 'w-full bg-emerald-500 text-white font-bold text-xs sm:text-base py-2.5 sm:py-3.5 px-3 rounded-2xl text-center opacity-80';
+                
+                selectedLeft = null;
+                document.getElementById('progress-bar').style.width = `${(matchedCount / 4) * 100}%`;
+                setFeedback('จับคู่ถูกต้อง! ยอดเยี่ยมมาก', 'correct');
+
+                if (matchedCount === 4) {
+                    setTimeout(() => finishStage(true), 800);
+                }
+            } else {
+                playSFX('wrong');
+                hearts = Math.max(0, hearts - 1);
+                updateHUD();
+                rightEl.classList.add('animate-shake', 'border-rose-500', 'bg-rose-50');
+                setTimeout(() => rightEl.classList.remove('animate-shake', 'border-rose-500', 'bg-rose-50'), 450);
+                setFeedback('จับคู่ยังไม่ตรง ลองสังเกตระดับภาษาดูอีกครั้งนะ!', 'wrong');
+
+                if (hearts <= 0) {
+                    setTimeout(() => finishStage(false), 700);
+                }
+            }
+        }
+
+        // ตรวจด่าน 5
+        function checkBlitzAnswer(optIdx) {
+            const q = stagesData[currentStageIdx].questions[currentQuestionIdx];
+            handleAnswerResult(optIdx === q.answer, q.explain);
+        }
+
+        /* ---------------- 7. หน้าจอสรุปผลหลังจบด่าน ---------------- */
+        function finishStage(isSuccess) {
+            showScreen('screen-result');
+            const emoji = document.getElementById('result-emoji');
+            const title = document.getElementById('result-title');
+            const desc = document.getElementById('result-desc');
+            const scoreText = document.getElementById('result-score');
+            const nextBtn = document.getElementById('btn-next-stage');
+
+            scoreText.textContent = `${score} คะแนน`;
+
+            if (!isSuccess) {
+                playSFX('wrong');
+                emoji.textContent = '💔';
+                title.textContent = 'พลังชีวิตหมดแล้ว ลองใหม่อีกครั้งนะ!';
+                desc.textContent = 'ไม่เป็นไรนะ กดปุ่มเปิดคู่มือทบทวนความรู้ด้านบน แล้วกลับมาลุยใหม่ได้เลย';
+                nextBtn.innerHTML = '<i class="fa-solid fa-rotate-right"></i> เล่นด่านนี้อีกครั้ง';
+                nextBtn.onclick = () => {
+                    hearts = 3;
+                    loadStage(currentStageIdx);
+                };
+                return;
+            }
+
+            playSFX('win');
+            const isLastStage = currentStageIdx === stagesData.length - 1;
+
+            if (isCampaignMode && !isLastStage) {
+                emoji.textContent = '🎉';
+                title.textContent = `ผ่านด่านที่ ${currentStageIdx + 1} สำเร็จ!`;
+                desc.textContent = `เก่งมาก! เตรียมตัวพบกับความท้าทายในด่านที่ ${currentStageIdx + 2} (${stagesData[currentStageIdx + 1].title})`;
+                nextBtn.innerHTML = 'ไปด่านถัดไป <i class="fa-solid fa-arrow-right"></i>';
+                nextBtn.onclick = () => {
+                    hearts = 3; // เติมหัวใจให้เต็มเมื่อขึ้นด่านใหม่
+                    loadStage(currentStageIdx + 1);
+                };
+            } else {
+                emoji.textContent = '🏆';
+                title.textContent = isCampaignMode ? 'ยินดีด้วย! คุณพิชิตครบทั้ง 5 ด่านแล้ว' : `ผ่านด่านที่ ${currentStageIdx + 1} เรียบร้อย!`;
+                desc.textContent = 'คุณสามารถจำแนกและเลือกใช้คำบุรุษสรรพนามทั้ง 3 บุรุษได้อย่างคล่องแคล่วและถูกต้อง';
+                nextBtn.innerHTML = '<i class="fa-solid fa-rotate-right"></i> เล่นใหม่อีกครั้ง';
+                nextBtn.onclick = () => {
+                    if (isCampaignMode) startCampaign();
+                    else startSpecificStage(currentStageIdx);
+                };
+            }
+        }
+    </script>
+</body>
+</html>
